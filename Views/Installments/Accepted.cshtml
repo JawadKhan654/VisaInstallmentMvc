@@ -1,0 +1,18 @@
+﻿@model VisaInstallmentMvc.Models.SelectPlanResponse
+
+@{
+    ViewData["Title"] = "Plan Selected";
+}
+
+<h2>Plan Selection Result</h2>
+
+<p>Status: <b>@Model?.Status</b></p>
+<p>Request Id: <code>@Model?.Id</code></p>
+
+@if (Model?.InstallmentInformation != null)
+{
+    <p>Installment Id: <code>@Model.InstallmentInformation.Id</code></p>
+    <p>Plan Id: <code>@Model.InstallmentInformation.PlanId</code></p>
+}
+
+<a class="btn btn-primary" asp-action="Index">Start Over</a>

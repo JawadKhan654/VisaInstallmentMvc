@@ -1,0 +1,112 @@
+﻿@using VisaInstallmentMvc.Models
+
+@{
+    ViewData["Title"] = "Eligible Plans";
+
+    decimal amount = (decimal)(ViewBag.Amount ?? 0m);
+    string currency = (string)(ViewBag.Currency ?? "QAR");
+    string cardNumber = (string)(ViewBag.CardNumber ?? "");
+
+    var plans = Model?.InstallmentInformation?.PlanDetails ?? new List<PlanDetail>();
+}
+
+<h2>Eligible Installment Plans</h2>
+
+<div class="mb-2">
+    <div>Status: <b>@Model?.Status</b></div>
+    <div>Response Code: <b>@Model?.ProcessorInformation?.ResponseCode</b></div>
+    <div>Request Id: <code>@Model?.Id</code></div>
+</div>
+
+@if (plans.Count==0)
+{
+    <div class="alert alert-warning">No plans returned.</div>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+        <tr>
+            <th>Plan</th>
+            <th>Months</th>
+            <th>Frequency</th>
+            <th>Currency</th>
+            <th>First Installment</th>
+            <th>Last Installment</th>
+            <th>Total Plan</th>
+            <th>Total Fee</th>
+            <th>T&amp;C</th>
+            <th></th>
+        </tr>
+        </thead>
+
+        <tbody>
+        @foreach (var p in plans)
+            {
+                var tncList = p.TermsAndConditions as List<TermsAndConditions>;
+                var eng = tncList?.FirstOrDefault(x => x.LanguageCode == "eng");
+                var ara = tncList?.FirstOrDefault(x => x.LanguageCode == "ara");
+
+            // Use T&C version for acceptance call (same as your response: "1")
+            var tcVersion = eng?.Version ?? ara?.Version ?? "";
+
+            <tr>
+                <td>
+                    <div><b>@p.PlanName</b></div>
+                    <div class="text-muted small">Type: @p.PlanType | Identifier: @p.Identifier</div>
+                </td>
+                <td>@p.TotalCount</td>
+                <td>@p.Frequency</td>
+                <td>@p.AmountDetails?.Currency</td>
+                <td>
+                    <div>@p.AmountDetails?.FirstInstallment?.Amount</div>
+                    <div class="text-muted small">Fee: @p.AmountDetails?.FirstInstallment?.FeeAmount</div>
+                    <div class="text-muted small">Upfront: @p.AmountDetails?.FirstInstallment?.UpfrontFeeAmount</div>
+                </td>
+                <td>
+                    <div>@p.AmountDetails?.LastInstallment?.Amount</div>
+                    <div class="text-muted small">Fee: @p.AmountDetails?.LastInstallment?.FeeAmount</div>
+                </td>
+                <td>@p.AmountDetails?.TotalPlanAmount</td>
+                <td>
+                    <div>@p.AmountDetails?.TotalFeeAmount</div>
+                    <div class="text-muted small">Upfront: @p.AmountDetails?.TotalUpfrontFeeAmount</div>
+                    <div class="text-muted small">Recurring: @p.AmountDetails?.TotalRecurringFeeAmount</div>
+                </td>
+                <td style="min-width:220px;">
+                    @if (!string.IsNullOrWhiteSpace(eng?.TncUrl))
+                    {
+                        <div><a href="@eng!.TncUrl" target="_blank">English T&amp;C</a> <span class="text-muted small">(v @eng.Version)</span></div>
+                        <details class="mt-1">
+                            <summary class="small">View text (ENG)</summary>
+                            <pre style="white-space:pre-wrap" class="small">@eng.Text</pre>
+                        </details>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(ara?.TncUrl))
+                    {
+                        <div class="mt-2"><a href="@ara!.TncUrl" target="_blank">Arabic T&amp;C</a> <span class="text-muted small">(v @ara.Version)</span></div>
+                        <details class="mt-1">
+                            <summary class="small">View text (ARA)</summary>
+                            <pre dir="rtl" style="white-space:pre-wrap" class="small">@ara.Text</pre>
+                        </details>
+                    }
+                </td>
+                <td>
+                    <form asp-action="SelectPlan" method="post">
+                        <input type="hidden" name="planId" value="@p.PlanId" />
+                        <input type="hidden" name="tcVersion" value="@tcVersion" />
+
+                        <input type="hidden" name="amount" value="@amount" />
+                        <input type="hidden" name="currency" value="@currency" />
+                        <input type="hidden" name="cardNumber" value="@cardNumber" />
+
+                        <button class="btn btn-success btn-sm" type="submit">Select</button>
+                    </form>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+<a class="btn btn-secondary" asp-action="Index">Back</a>
